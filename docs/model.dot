@@ -1,0 +1,24 @@
+graph Deadlock {
+  graph [layout=neato, bgcolor="white", margin=0.04, pad=0.10, splines=line, dpi=240];
+  node [shape=record, fontname="Arial", fontsize=13, margin="0.11,0.07", color="#273b4d", fontcolor="#152538", width=2.45, height=1.15, style=filled, fillcolor="#f5f8fa"];
+  edge [fontname="Arial", fontsize=12, color="#24364b", labeldistance=2.3, labelangle=32, taillabel="1", headlabel="0..*"];
+  GameMatch [pos="110,540!",label="{GameMatch|− matchId : Long\l− durationS : Integer\l|+ getId() : Long\l}"];
+  Player [pos="357,540!",label="{Player|− accountId : Long\l− name : String\l|+ getId() : Long\l}"];
+  Hero [pos="604,540!",label="{Hero|− heroId : Integer\l− name : String\l|+ getId() : Integer\l}"];
+  MatchPlayer [pos="357,370!",fillcolor="#dcecf4",label="{MatchPlayer|− participantId : Long\l− team : Short\l|+ getId() : Long\l}"];
+  Ability [pos="604,370!",label="{Ability|− abilityId : Long\l− heroId : Integer\l|+ getId() : Long\l}"];
+  PlayerSnapshot [pos="110,200!",label="{PlayerSnapshot|− participantId : Long\l− timeStampS : Integer\l|+ getId() : SnapshotKey\l}"];
+  ItemPurchase [pos="357,200!",label="{ItemPurchase|− itemId : Long\l− eventNo : Integer\l|+ getId() : EventKey\l}"];
+  AbilityUpgrade [pos="604,200!",label="{AbilityUpgrade|− abilityId : Long\l− eventNo : Integer\l|+ getId() : EventKey\l}"];
+  Item [pos="357,32!",label="{Item|− itemId : Long\l− cost : Integer\l|+ getId() : Long\l}"];
+  WebAccount [pos="110,32!",fillcolor="#fff9ee",label="{WebAccount|− email : String\l− role : String\l|+ getRole() : String\l}"];
+  GameMatch -- MatchPlayer [labelangle=-28];
+  Player -- MatchPlayer;
+  Hero -- MatchPlayer;
+  Hero -- Ability;
+  MatchPlayer -- PlayerSnapshot;
+  MatchPlayer -- ItemPurchase;
+  MatchPlayer -- AbilityUpgrade [labelangle=-28];
+  Ability -- AbilityUpgrade;
+  Item -- ItemPurchase;
+}

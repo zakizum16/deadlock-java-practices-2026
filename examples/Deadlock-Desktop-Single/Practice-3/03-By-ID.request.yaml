@@ -1,0 +1,79 @@
+$kind: http-request
+name: "3. Получить учебного героя по ID"
+url: "http://127.0.0.1:18080/api/heroes/1973500087"
+method: GET
+scripts:
+  - type: beforeRequest
+    code: |-
+      const api = "http://127.0.0.1:18080/api/auth/";
+      const expectedUrl = "http://127.0.0.1:18080/api/heroes/1973500087";
+
+      function status(response, step) {
+          if (response.code !== 200) throw new Error(step + ": HTTP " + response.code);
+          return response;
+      }
+      function sessionCookie(response) {
+          const header = response.headers.all().find(h =>
+              h.key.toLowerCase() === "set-cookie" && /^JSESSIONID=/.test(h.value));
+          const match = header && /^JSESSIONID=([A-Za-z0-9._~-]+)(?:;|$)/.exec(header.value);
+          if (!match) throw new Error("Java API did not provide a session cookie.");
+          return "JSESSIONID=" + match[1];
+      }
+      function csrfToken(response) {
+          const value = response.json();
+          if (value.header !== "X-CSRF-TOKEN" || typeof value.token !== "string" || !value.token) {
+              throw new Error("Java API did not provide a valid CSRF token.");
+          }
+          return value.token;
+      }
+
+      try {
+          if (pm.request.url.toString() !== expectedUrl) throw new Error("Local API endpoint only.");
+          const password = await pm.vault.get("deadlock-coursework-password");
+          if (typeof password !== "string" || !password) throw new Error("Set deadlock-coursework-password in your local Postman Vault.");
+          const initial = status(await pm.sendRequest({url:api+"csrf",method:"GET",header:{"Cookie":"JSESSIONID=not-a-session"}}), "Initial CSRF");
+          const freshCookie = sessionCookie(initial);
+          const auth = status(await pm.sendRequest({
+              url: api + "login",
+              method: "POST",
+              header: {"Content-Type":"application/json","Cookie":freshCookie,"X-CSRF-TOKEN":csrfToken(initial)},
+              body: {mode:"raw",raw:JSON.stringify({email:"admin@coursework.invalid",password})}
+          }), "Login");
+          const signedIn = sessionCookie(auth);
+          const renewed = status(await pm.sendRequest({
+              url: api + "csrf",
+              method: "GET",
+              header: {"Cookie":signedIn}
+          }), "Renew CSRF");
+          pm.variables.set("singleLocalCookie", signedIn);
+          pm.variables.set("singleLocalCsrf", csrfToken(renewed));
+          pm.request.headers.upsert({key:"Cookie", value:signedIn});
+
+      } catch (error) {
+          const detail = String(error.message || "");
+          const specific = /^(Local API endpoint only\.|Set deadlock-coursework-password in your local Postman Vault\.|(?:Initial CSRF|Login|Renew CSRF): HTTP [1-5][0-9]{2}|Java API did not provide a (?:session cookie|valid CSRF token)\.)$/.test(detail);
+          pm.test("Настройка локальной сессии", () => { throw new Error(specific ? detail : "Проверьте разрешение и пароль в локальном Vault."); });
+          pm.execution.skipRequest();
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Только учебный герой", () => { const hero = pm.response.json(); pm.expect(hero.heroId).to.equal(1973500087); pm.expect(hero.className).to.equal("postman_practice3_hero_1973500087"); });
+      const cookie = pm.variables.get("singleLocalCookie");
+      const csrf = pm.variables.get("singleLocalCsrf");
+      try {
+          if (cookie && csrf) {
+              const logout = await pm.sendRequest({
+                  url:"http://127.0.0.1:18080/api/auth/logout",
+                  method:"POST",
+                  header:{"Cookie":cookie,"X-CSRF-TOKEN":csrf}
+              });
+              pm.test("Session closed: HTTP 204", () => pm.expect(logout.code).to.equal(204));
+          }
+      } finally {
+          pm.variables.unset("singleLocalCookie");
+          pm.variables.unset("singleLocalCsrf");
+      }
+    language: text/javascript
+order: 3000

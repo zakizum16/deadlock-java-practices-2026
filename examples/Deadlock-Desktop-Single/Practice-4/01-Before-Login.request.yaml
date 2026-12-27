@@ -1,0 +1,28 @@
+$kind: http-request
+name: "1. Список героев без входа (401)"
+url: "http://127.0.0.1:18080/api/heroes?page=0&size=5"
+method: GET
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.request.headers.upsert({key:"Cookie", value:"JSESSIONID=not-a-session"});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Без входа: HTTP 401", () => pm.response.to.have.status(401));
+      const h = pm.response.headers.all().find(h => h.key.toLowerCase() === "set-cookie" && /^JSESSIONID=/.test(h.value));
+      const match = h && /^JSESSIONID=([A-Za-z0-9._~-]+)(?:;|$)/.exec(h.value);
+      if (match) {
+          const root = "http://127.0.0.1:18080/api/auth/";
+          const cookie = "JSESSIONID="+match[1];
+          const response = pm.response.code === 200 ? pm.response : await pm.sendRequest({
+              url:root+"csrf",method:"GET",header:{"Cookie":cookie}
+          });
+          const token = response.code === 200 && response.json().token;
+          if (typeof token === "string" && token) {
+              await pm.sendRequest({url:root+"logout",method:"POST",
+                  header:{"Cookie":cookie,"X-CSRF-TOKEN":token}});
+          }
+      }
+    language: text/javascript
+order: 1000

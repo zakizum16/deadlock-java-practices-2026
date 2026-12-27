@@ -1,0 +1,24 @@
+name: deadlock-coursework-portable
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: deadlock_coursework
+      POSTGRES_USER: coursework_local_admin
+      POSTGRES_PASSWORD: ${COURSEWORK_PG_ADMIN_PASSWORD:?Set a unique admin password first}
+      COURSEWORK_APP_PASSWORD: ${COURSEWORK_APP_PASSWORD:?Set a different runtime password first}
+      COURSEWORK_DDL_DIR: /course-db
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - pg18data:/var/lib/postgresql
+      - ../../db:/course-db:ro
+      - ./init-db.sql:/docker-entrypoint-initdb.d/10-coursework.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "coursework_app", "-d", "deadlock_coursework"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  pg18data:

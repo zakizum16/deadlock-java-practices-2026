@@ -1,0 +1,79 @@
+$kind: http-request
+name: "2. Войти (POST JSON, 200)"
+url: "http://127.0.0.1:18080/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"email":"admin@coursework.invalid","password":{{quotedVaultPassword}}}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      const api = "http://127.0.0.1:18080/api/auth/";
+      const expectedUrl = "http://127.0.0.1:18080/api/auth/login";
+
+      function status(response, step) {
+          if (response.code !== 200) throw new Error(step + ": HTTP " + response.code);
+          return response;
+      }
+      function sessionCookie(response) {
+          const header = response.headers.all().find(h =>
+              h.key.toLowerCase() === "set-cookie" && /^JSESSIONID=/.test(h.value));
+          const match = header && /^JSESSIONID=([A-Za-z0-9._~-]+)(?:;|$)/.exec(header.value);
+          if (!match) throw new Error("Java API did not provide a session cookie.");
+          return "JSESSIONID=" + match[1];
+      }
+      function csrfToken(response) {
+          const value = response.json();
+          if (value.header !== "X-CSRF-TOKEN" || typeof value.token !== "string" || !value.token) {
+              throw new Error("Java API did not provide a valid CSRF token.");
+          }
+          return value.token;
+      }
+
+      try {
+          if (pm.request.url.toString() !== expectedUrl) throw new Error("Local profile endpoint only.");
+          const password = await pm.vault.get("deadlock-coursework-password");
+          if (typeof password !== "string" || !password) throw new Error("Set deadlock-coursework-password in your local Postman Vault.");
+          const initial = status(await pm.sendRequest({url:api+"csrf",method:"GET",header:{"Cookie":"JSESSIONID=not-a-session"}}), "Initial CSRF");
+          const freshCookie = sessionCookie(initial);
+          pm.request.headers.upsert({key:"Cookie", value:freshCookie});
+          pm.request.headers.upsert({key:"X-CSRF-TOKEN",value:csrfToken(initial)});
+          pm.variables.set("quotedVaultPassword",JSON.stringify(password));
+      } catch (error) {
+          const detail = String(error.message || "");
+          pm.test("Настройка локального входа", () => {
+              if (/^(Java API did not provide a session cookie\.|Java API did not provide a valid CSRF token\.|Initial CSRF: HTTP [1-5][0-9]{2}|Set deadlock-coursework-password in your local Postman Vault\.)$/.test(detail)) throw new Error(detail);
+              throw new Error("Проверьте пароль и разрешение локального Vault только для этой коллекции.");
+          });
+          pm.execution.skipRequest();
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.variables.unset("quotedVaultPassword");
+      pm.test("Вход: HTTP 200, роль ADMIN", () => {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().roles).to.include("ROLE_ADMIN");
+      });
+      if (pm.response.code === 200) {
+          const h = pm.response.headers.all().find(h => h.key.toLowerCase() === "set-cookie" && /^JSESSIONID=/.test(h.value));
+          const cookie = h && /^JSESSIONID=([A-Za-z0-9._~-]+)(?:;|$)/.exec(h.value);
+          if (!cookie) throw new Error("Java API did not rotate the signed-in session.");
+          const header = {"Cookie":"JSESSIONID="+cookie[1]};
+          const root = "http://127.0.0.1:18080/api/auth/";
+          const csrf = await pm.sendRequest({url:root+"csrf",method:"GET",header});
+          pm.test("Обновление CSRF после входа: HTTP 200", () => pm.expect(csrf.code).to.equal(200));
+          const token = csrf.json().token;
+          if (csrf.code !== 200 || typeof token !== "string" || !token) throw new Error("Missing session-bound CSRF.");
+          const authorized = await pm.sendRequest({
+              url:"http://127.0.0.1:18080/api/heroes?page=0&size=5",method:"GET",header
+          });
+          pm.test("Этот же список после входа: HTTP 200", () => pm.expect(authorized.code).to.equal(200));
+          const out = await pm.sendRequest({url:root+"logout",method:"POST",
+              header:{...header,"X-CSRF-TOKEN":token}});
+          pm.test("Демонстрационная сессия закрыта: HTTP 204", () => pm.expect(out.code).to.equal(204));
+      }
+    language: text/javascript
+order: 2000
