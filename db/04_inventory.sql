@@ -1,4 +1,3 @@
--- Coursework schema adapted from Roman's original DDL; do not run on the original database.
 DO $guard$ BEGIN
  IF current_database() NOT IN ('deadlock_coursework','deadlock_coursework_test') THEN RAISE EXCEPTION 'Choose an isolated coursework database'; END IF;
 END $guard$;

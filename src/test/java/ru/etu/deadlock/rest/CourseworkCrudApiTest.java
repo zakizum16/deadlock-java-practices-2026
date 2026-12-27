@@ -101,7 +101,7 @@ class CourseworkCrudApiTest {
         api.perform(get("/api/stats/overview")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.mostPlayedHeroes[0].heroId").value(811))
                 .andExpect(jsonPath("$.mostPlayedHeroes[0].victories").value(1));
-        // Delete dependents first: original PostgreSQL references deliberately prohibit orphan rows.
+        // Delete children first to satisfy foreign keys.
         for (String table : new String[]{"player-snapshots", "ability-upgrades", "item-purchases", "match-players",
                 "abilities", "matches", "items", "players", "heroes"}) {
             String url = "/api/" + table + "/" + keys.get(table);

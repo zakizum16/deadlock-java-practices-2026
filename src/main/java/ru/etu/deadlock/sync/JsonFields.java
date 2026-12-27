@@ -2,9 +2,6 @@ package ru.etu.deadlock.sync;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-/**
- * Strict parsing prevents an absent API statistic from silently becoming zero.
- */
 final class JsonFields {
     private JsonFields() {}
 

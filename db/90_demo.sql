@@ -1,4 +1,4 @@
--- Optional, entirely invented demonstration fixture. NEVER mix with the real local snapshot.
+-- Demo data for an empty database.
 BEGIN;
 DO $guard$
 BEGIN

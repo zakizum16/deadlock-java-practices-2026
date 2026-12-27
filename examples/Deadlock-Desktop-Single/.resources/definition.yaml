@@ -1,2 +1,2 @@
 $kind: collection
-description: "One local profile request with a complete ephemeral Spring session. Allow Vault script access for this collection only."
+description: "Deadlock API. Запросы к героям и проверка авторизации."

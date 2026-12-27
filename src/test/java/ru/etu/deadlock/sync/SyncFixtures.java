@@ -3,9 +3,6 @@ package ru.etu.deadlock.sync;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-/**
- * Synthetic values are for repeatable tests, never a fallback for production data.
- */
 final class SyncFixtures {
     static final ObjectMapper JSON = new ObjectMapper();
     static final long MATCH = 784501001L;

@@ -54,7 +54,7 @@ function Smoke {
     $summary=Invoke-RestMethod "$base/api/stats/overview" -WebSession $cookie
     $m=Invoke-RestMethod "$base/api/matches?size=2" -WebSession $cookie
     $t=Invoke-RestMethod "$base/api/auth/csrf" -WebSession $cookie; $hdr=@{};$hdr[$t.header]=$t.token
-    # Only a synthetic identifier well outside public game accounts; delete only a row we created.
+    # Use an ID outside the range of game accounts.
     $demoId=[long]7000000000000000 + [long](Get-Random -Maximum 1000000000)
     $resource="$base/api/players/$demoId"; $created=$false
     try {

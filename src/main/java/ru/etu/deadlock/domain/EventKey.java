@@ -3,9 +3,6 @@ package ru.etu.deadlock.domain;
 import java.io.Serializable;
 import java.util.Objects;
 
-/**
- * JDBC column pair identifying one participant's event.
- */
 public class EventKey implements Serializable {
     private static final long serialVersionUID = 1L;
     private Long participantId;

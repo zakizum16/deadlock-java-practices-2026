@@ -5,9 +5,6 @@ import java.util.HashMap;
 import java.util.Map;
 import static ru.etu.deadlock.sync.JsonFields.*;
 
-/**
- * Maps the API asset IDs to source entities without guessing names or foreign keys.
- */
 record AssetCatalog(Map<Integer, JsonNode> heroes, Map<Long, JsonNode> items,
                     Map<Integer, java.util.Set<String>> signatureClasses) {
     static AssetCatalog parse(JsonNode heroList, JsonNode itemList) {

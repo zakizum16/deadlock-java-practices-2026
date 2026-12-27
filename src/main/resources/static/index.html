@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deadlock — статистика матчей</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
-<body><main><header><small>УЧЕБНЫЙ ПРОЕКТ · ЛОКАЛЬНАЯ КОПИЯ</small><h1>Deadlock / матчи</h1><p>База реальных матчей, героев и игроков. Источник данных: Deadlock API.</p></header>
-<form id="login"><label>Учебная почта <input required type="email" name="email" autocomplete="username"></label><label>Пароль <input required name="password" type="password" autocomplete="current-password"></label><button>Войти</button></form>
+<body><main><header><h1>Статистика матчей Deadlock</h1></header>
+<form id="login"><label>Почта <input required type="email" name="email" autocomplete="username"></label><label>Пароль <input required name="password" type="password" autocomplete="current-password"></label><button>Войти</button></form>
 <p id="status" role="status" aria-live="polite"></p>
-<section id="dashboard" hidden><div class="toolbar"><h2>Сводка базы</h2><button id="refresh">Обновить экран</button><button id="logout">Выйти</button></div><div id="totals"></div><h2>Популярные герои</h2><table><thead><tr><th>Герой</th><th>Участий</th><th>Побед</th><th>Доля побед</th></tr></thead><tbody id="heroes"></tbody></table><h2>Матчи из базы</h2><table><thead><tr><th>ID</th><th>Начало</th><th>Длительность</th><th>Победитель</th></tr></thead><tbody id="matches"></tbody></table></section>
+<section id="dashboard" hidden><div class="toolbar"><h2>Статистика</h2><button id="refresh">Обновить экран</button><button id="logout">Выйти</button></div><div id="totals"></div><h2>Популярные герои</h2><table><thead><tr><th>Герой</th><th>Участий</th><th>Побед</th><th>Доля побед</th></tr></thead><tbody id="heroes"></tbody></table><h2>Матчи</h2><table><thead><tr><th>ID</th><th>Начало</th><th>Длительность</th><th>Победитель</th></tr></thead><tbody id="matches"></tbody></table></section>
 </main></body></html>

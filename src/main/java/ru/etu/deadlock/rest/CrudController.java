@@ -19,9 +19,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import ru.etu.deadlock.domain.PersistableRow;
 import ru.etu.deadlock.service.CrudService;
 
-/**
- * Resource-specific subclasses provide explicit DTO mappings and key parsing.
- */
 public abstract class CrudController<E extends PersistableRow<I>, I, D> {
     private final JpaRepository<E, I> rows;
     private final CrudService operations;

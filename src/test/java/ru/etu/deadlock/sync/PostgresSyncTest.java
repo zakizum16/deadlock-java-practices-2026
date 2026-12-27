@@ -16,9 +16,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import static org.junit.jupiter.api.Assertions.*;
 import static ru.etu.deadlock.sync.SyncFixtures.*;
 
-/**
- * Actual PostgreSQL, including its identity columns, trigger and constraints, not an H2 emulation.
- */
 @EnabledIfEnvironmentVariable(named = "DEADLOCK_SYNC_PG_TEST", matches = "true")
 class PostgresSyncTest {
     private static final List<String> TABLES = List.of("matches", "heroes", "players", "items", "abilities", "match_players",
@@ -107,7 +104,7 @@ class PostgresSyncTest {
                 for (int i = 6; i < 9; i++) assertEquals(12, filled.get(i) - before.get(i));
                 assertFalse(writer.insert(MATCH, match(MATCH), catalog()));
                 assertEquals(filled, counts(db));
-                status.setRollbackOnly(); // User data never accumulates synthetic test rows.
+                status.setRollbackOnly();
             });
             assertEquals(before, counts(db));
         }

@@ -6,7 +6,6 @@ param(
     [string]$PgBin = 'C:\Program Files\PostgreSQL\18\bin'
 )
 $ErrorActionPreference = 'Stop'
-# No services, registry edits, production connections or external binds.
 $Root = Join-Path $env:LOCALAPPDATA 'DeadlockCourseworkDev'
 $Data = Join-Path $Root 'pgdata'
 $Keys = Join-Path $Root 'keys'

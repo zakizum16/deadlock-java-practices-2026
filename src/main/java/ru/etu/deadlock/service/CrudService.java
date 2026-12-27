@@ -5,9 +5,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import ru.etu.deadlock.domain.PersistableRow;
 
-/**
- * Application service contract shared by all statistics resources.
- */
 public interface CrudService {
 
     <E, I> Page<E> list(JpaRepository<E, I> rows, int page, int size, String... key);

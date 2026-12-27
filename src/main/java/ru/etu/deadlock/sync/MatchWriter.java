@@ -91,7 +91,7 @@ class MatchWriter {
                     buys.add(new Object[]{participant, n, itemId, time, sold == null || sold == 0 ? null : sold,
                             small(event, "flags"), optionalLong(event, "upgrade_id")});
                 } else if (kind.equals("ability")) {
-                    // Ignore non-signature skills (passives etc.), exactly like the original curated dataset.
+                    // Only signature abilities belong in ability_upgrades.
                     if (!assets.isSignature(heroId, asset)) continue;
                     if (seenAbilities.add(itemId)) {
                         db.update("""

@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param([string]$PgBin = 'C:\Program Files\PostgreSQL\18\bin',
       [ValidateSet('Check','Verify','Demo')][string]$Mode = 'Check')
-# Exercise the exact Compose SQL on native PostgreSQL, without installing Docker,
-# touching the primary service, or using the user's existing connection settings.
+# Run the Compose initialization SQL on a temporary local PostgreSQL cluster.
 $ErrorActionPreference = 'Stop'
 if (!(Test-Path -LiteralPath (Join-Path $PgBin 'initdb.exe'))) { throw 'PostgreSQL utilities missing.' }
 $repo = (Get-Item $PSScriptRoot).Parent.FullName
@@ -95,7 +94,7 @@ BEGIN
 END $$;
 SELECT current_database(), current_user, (SELECT count(*) FROM matches) AS synthetic_matches, (SELECT count(*) FROM match_players) AS synthetic_participations;
 '@
-    Write-Output 'PASS: fresh PostgreSQL 18, portable bootstrap, demo, foreign-key inserts, views, function, trigger, restricted runtime role.'
+    Write-Output 'PostgreSQL checks passed.'
     if ($Mode -ne 'Check') {
         $maven = Get-Command mvn.cmd -ErrorAction SilentlyContinue
         if (!$maven) {
@@ -144,7 +143,7 @@ SELECT current_database(), current_user, (SELECT count(*) FROM matches) AS synth
         & (Join-Path $PgBin 'pg_ctl.exe') -D $data stop -m fast -w -t 45 | Out-Null
         if ($LASTEXITCODE -eq 0) { $okToRemove = $true }
     }
-    # Delete ONLY the stopped, unique, marker-verified fixture created by this invocation.
+    # Check the marker and path before removing the temporary cluster.
     if ($okToRemove -and (Test-Path -LiteralPath $flag) -and
         (Get-Content -LiteralPath $flag -Raw).Trim() -eq $tag -and
         $tag -match '^[0-9a-f]{32}$' -and !(Test-Path -LiteralPath (Join-Path $data 'postmaster.pid'))) {

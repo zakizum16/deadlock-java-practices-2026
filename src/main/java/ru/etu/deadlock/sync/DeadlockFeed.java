@@ -20,9 +20,6 @@ import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * Read-only public API. Offline replay is explicit and never mistaken for a live download.
- */
 @Component
 class DeadlockFeed implements MatchFeed {
     private static final String BASE = "https://api.deadlock-api.com/v1/";

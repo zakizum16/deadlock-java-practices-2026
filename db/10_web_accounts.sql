@@ -1,4 +1,4 @@
--- App login is separate from Deadlock game player IDs. No demo passwords in SQL.
+-- Website accounts are independent of player IDs.
 DO $$ BEGIN
     IF current_database() NOT IN ('deadlock_coursework','deadlock_coursework_test') THEN
         RAISE EXCEPTION 'Refusing a non-coursework database';
