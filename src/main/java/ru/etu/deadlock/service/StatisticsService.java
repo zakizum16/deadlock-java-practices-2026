@@ -44,6 +44,33 @@ public class StatisticsService {
                 CrudOperations.pageRequest(page, size, "playerSlot", "participantId"));
     }
 
+    public record Score(long participantId, int team, String player, String hero, int kills,
+                        int deaths, int assists, int netWorth) { }
+
+    public List<Score> scoreboard(long matchId) {
+        return db.query("""
+                select mp.participant_id, mp.team, p.name, h.name, mp.kills, mp.deaths, mp.assists, mp.net_worth
+                from match_players mp join heroes h on h.hero_id = mp.hero_id
+                join players p on p.account_id = mp.account_id
+                where mp.match_id = ? order by mp.player_slot
+                """, (rs, i) -> new Score(rs.getLong(1), rs.getInt(2), rs.getString(3), rs.getString(4),
+                        rs.getInt(5), rs.getInt(6), rs.getInt(7), rs.getInt(8)), matchId);
+    }
+
+    public record Event(int seconds, String type, String name) { }
+
+    public List<Event> events(long participantId) {
+        return db.query("""
+                select p.game_time_s, 'purchase', i.name, p.event_no
+                from item_purchases p join items i on i.item_id = p.item_id where p.participant_id = ?
+                union all
+                select u.game_time_s, 'upgrade', a.name, u.event_no
+                from ability_upgrades u join abilities a on a.ability_id = u.ability_id where u.participant_id = ?
+                order by 1, 4, 2
+                """, (rs, i) -> new Event(rs.getInt(1), rs.getString(2), rs.getString(3)),
+                participantId, participantId);
+    }
+
     public Overview overview() {
         long[] totals = db.queryForObject("""
                 select (select count(*) from matches), (select count(*) from players),

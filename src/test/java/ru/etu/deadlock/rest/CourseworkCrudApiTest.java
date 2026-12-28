@@ -58,7 +58,7 @@ class CourseworkCrudApiTest {
         long pid = json.readTree(save("match-players", part)).get("participantId").asLong();
         inputs.put("match-players", part);
         keys.put("match-players", String.valueOf(pid));
-        inputs.put("item-purchases", Map.of("participantId", pid, "eventNo", 1, "itemId", 813, "gameTimeS", 1, "flags", 0));
+        inputs.put("item-purchases", Map.of("participantId", pid, "eventNo", 1, "itemId", 813, "gameTimeS", 42, "flags", 0));
         inputs.put("ability-upgrades", Map.of("participantId", pid, "eventNo", 2, "abilityId", 815,
                 "gameTimeS", 3, "upgradeInfo", 1));
         inputs.put("player-snapshots", Map.of("participantId", pid, "timeStampS", 0, "kills", 0,
@@ -101,6 +101,14 @@ class CourseworkCrudApiTest {
         api.perform(get("/api/stats/overview")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.mostPlayedHeroes[0].heroId").value(811))
                 .andExpect(jsonPath("$.mostPlayedHeroes[0].victories").value(1));
+        api.perform(get("/api/stats/matches/814")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].player").value("New Player"))
+                .andExpect(jsonPath("$[0].hero").value("New Hero"))
+                .andExpect(jsonPath("$[0].kills").value(6));
+        api.perform(get("/api/stats/participants/" + pid + "/events")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].type").value("upgrade"))
+                .andExpect(jsonPath("$[1].name").value("Item"))
+                .andExpect(jsonPath("$[1].seconds").value(42));
         // Delete children first to satisfy foreign keys.
         for (String table : new String[]{"player-snapshots", "ability-upgrades", "item-purchases", "match-players",
                 "abilities", "matches", "items", "players", "heroes"}) {

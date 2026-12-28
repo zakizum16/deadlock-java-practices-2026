@@ -1,7 +1,88 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deadlock — статистика матчей</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
-<body><main><header><h1>Статистика матчей Deadlock</h1></header>
-<form id="login"><label>Почта <input required type="email" name="email" autocomplete="username"></label><label>Пароль <input required name="password" type="password" autocomplete="current-password"></label><button>Войти</button></form>
-<p id="status" role="status" aria-live="polite"></p>
-<section id="dashboard" hidden><div class="toolbar"><h2>Статистика</h2><button id="refresh">Обновить экран</button><button id="logout">Выйти</button></div><div id="totals"></div><h2>Популярные герои</h2><table><thead><tr><th>Герой</th><th>Участий</th><th>Побед</th><th>Доля побед</th></tr></thead><tbody id="heroes"></tbody></table><h2>Матчи</h2><table><thead><tr><th>ID</th><th>Начало</th><th>Длительность</th><th>Победитель</th></tr></thead><tbody id="matches"></tbody></table></section>
-</main></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deadlock — матчи и герои</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="eye" viewBox="0 0 100 80">
+      <path fill="none" stroke="currentColor" stroke-width="4" d="M5 40Q50-8 95 40Q50 88 5 40ZM50 1V12M50 68V79M20 9L28 18M72 62L80 71M80 9L72 18M28 62L20 71"/>
+      <circle cx="50" cy="40" r="20" fill="currentColor"/>
+      <path d="M50 23Q63 40 50 57Q37 40 50 23" fill="#192321"/>
+    </symbol>
+  </svg>
+  <main>
+    <section id="gate">
+      <div class="poster">
+        <svg viewBox="0 0 460 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <pattern id="windows" width="17" height="26" patternUnits="userSpaceOnUse">
+              <rect width="17" height="26" fill="#182422"/><path stroke="#647562" stroke-width="4" d="M6 4v13"/>
+            </pattern>
+            <path id="tower" d="M0 520V326h8v-42h9v-29h7v-34h4v34h7v29h9v42h8v194Z"/>
+          </defs>
+          <circle cx="230" cy="218" r="173" stroke="#ddbf83" fill="none"/>
+          <circle cx="230" cy="218" r="157" fill="#e1be7e"/>
+          <use href="#eye" x="125" y="126" width="210" height="168" color="#182422"/>
+          <g fill="#475f52">
+            <use href="#tower" x="44" y="-62"/><use href="#tower" x="102" y="20"/><use href="#tower" x="305" y="9"/><use href="#tower" x="382" y="-90"/>
+            <path d="M0 510V319H208V288H250V333H460V520Z"/>
+          </g>
+          <path fill="url(#windows)" d="M0 520V197H38V285H95V362H134V315H178V398H288V314H355V360H389V233H428V196H460V520Z"/>
+          <path fill="#101916" d="M0 520V364L64 332V405H107L193 445L256 429L319 389L353 410L460 316V520Z"/>
+          <path stroke="#101916" stroke-width="4" fill="none" d="M0 168Q230 498 460 202M0 192Q230 476 460 218"/>
+          <text x="230" y="487" text-anchor="middle" fill="#f3e7c9" font-family="Georgia" font-size="46" font-weight="bold" letter-spacing="3">DEADLOCK</text>
+        </svg>
+      </div>
+      <form id="login">
+        <small>Статистика матчей</small><h1>Вход</h1>
+        <label>Почта<input type="email" name="email" required autocomplete="username" value="admin@coursework.invalid"></label>
+        <label>Пароль<input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="primary">Войти →</button>
+        <p id="loginError" role="alert"></p>
+      </form>
+    </section>
+    <section id="app" hidden>
+      <header>
+        <strong class="brand"><svg aria-hidden="true"><use href="#eye"/></svg> DEADLOCK</strong>
+        <nav><button id="matchesTab">Матчи</button><button id="heroesTab">Герои</button></nav>
+        <span id="role"></span><button id="logout">Выйти</button>
+      </header>
+      <div id="status" role="status"></div>
+      <section id="matches">
+        <div class="bar"><h1>Матчи</h1><button id="refresh">Обновить экран</button></div>
+        <div id="totals"></div>
+        <div class="bar"><select id="match" aria-label="Выбрать матч"></select><div id="matchPages"></div></div>
+        <div id="hint" hidden>Нажми на имя героя, чтобы увидеть покупки и улучшения игрока.</div>
+        <div id="teams"></div>
+        <h2>Популярные герои</h2>
+        <div class="panel"><table><thead><tr><th>Герой</th><th>Игр</th><th>Побед</th><th>Доля побед</th></tr></thead><tbody id="top"></tbody></table></div>
+      </section>
+      <section id="heroes" hidden>
+        <div class="bar"><h1>Герои</h1><button class="primary" id="add">+ Добавить героя</button></div>
+        <form id="search"><input id="term" placeholder="Имя героя" type="search" aria-label="Имя героя" maxlength="100"><button>Найти</button><button type="reset">Все</button></form>
+        <div class="panel"><table><thead><tr><th>Герой</th><th>ID</th><th>Класс</th><th></th></tr></thead><tbody id="catalog"></tbody></table></div>
+        <div id="heroPages"></div>
+      </section>
+      <details><summary>Запросы к API</summary><div id="history"></div></details>
+    </section>
+    <dialog id="modal">
+      <div class="bar"><h2 id="title"></h2><button id="close" aria-label="Закрыть">✕</button></div>
+      <form id="editor">
+        <label>ID<input name="heroId" type="number" min="1" max="2147483647" required></label>
+        <label>Имя<input name="name" required pattern=".*\S.*"></label>
+        <label>Класс<input name="className" required pattern=".*\S.*" placeholder="hero_..."></label>
+        <button class="primary">Сохранить</button>
+      </form>
+      <div id="events"></div>
+      <button id="confirm" class="danger">Удалить</button>
+      <p role="alert" id="error"></p>
+    </dialog>
+  </main>
+</body>
+</html>

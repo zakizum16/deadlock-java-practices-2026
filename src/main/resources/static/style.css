@@ -1,1 +1,93 @@
-:root{color-scheme:dark;font:16px/1.6 system-ui, sans-serif;color:#dbece8;background:#102121}*{box-sizing:border-box}main{max-width:980px;padding:35px 20px;margin:auto}small{color:#92d8bc;letter-spacing:.13em}h1{font-size:clamp(2rem,7vw,4.2rem);margin:.1em 0;letter-spacing:-.06em}h2{font-size:1.35rem;margin:1.2em 0 .4em}form,.toolbar,#totals{display:flex;align-items:end;gap:12px;flex-wrap:wrap}form{padding:18px;border:1px solid #37504e;border-radius:12px}label{display:grid;gap:4px}input,button{font:inherit;border:1px solid #456966;border-radius:6px;padding:.4em .8em}button{background:#a6e5bb;color:#102624;cursor:pointer}table{border-collapse:collapse;width:100%;margin-bottom:20px}th,td{text-align:left;padding:.45em;border-bottom:1px solid #35504c}th{color:#9edac4}.toolbar{align-items:center}.toolbar h2{flex:1}#totals span{background:#223c36;padding:.6em 1em;border-radius:6px}#status{min-height:1.5em;color:#e3c28d}@media(max-width:560px){body{font-size:14px}main{padding:16px 10px}th,td{padding:3px}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#101715;--card:#192320;--ink:#f4ecd8;--accent:#e7c787;--muted:#a9b5ac;--line:#34423d}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 30% 0,#22312b,transparent 65%),var(--bg);font:16px/1.45 "Segoe UI",sans-serif;min-height:100vh}
+main{width:min(1120px,93%);margin:auto;padding-bottom:32px}
+h1,h2,.brand{font-family:Georgia,serif;margin:0;line-height:1.15}
+h1{font-size:clamp(34px,4vw,48px)}
+h2{font-size:26px;margin:28px 0 16px}
+small,.brand{font-weight:bold;letter-spacing:2px;color:var(--accent);text-transform:uppercase}
+#gate{display:grid;grid-template-columns:1.1fr 1fr;width:min(890px,100%);margin:auto;min-height:100vh;align-content:center;padding:32px 0}
+.poster{position:relative;background:#354b42;overflow:hidden;border-radius:16px 0 0 16px;border:1px solid #536459}
+.poster svg{position:absolute;width:100%;height:100%}
+#login{padding:clamp(28px,5vw,60px);background:var(--card);border-radius:0 16px 16px 0;border:1px solid var(--line)}
+#login h1{margin:10px 0 26px}
+label{display:grid;gap:7px;margin:18px 0;color:var(--muted);font-size:15px}
+input,select,button{font:inherit;border:1px solid #485651;border-radius:7px;background:#23302c;color:inherit;padding:9px 16px;min-width:0}
+input,select{background:#121b18;color:var(--ink);padding:12px;max-width:100%}
+select{cursor:pointer}
+input:read-only{color:var(--muted)}
+button{cursor:pointer;font-weight:600;font-size:15px}
+button:hover{background:#3a4b43}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.primary{background:var(--accent);color:#18211e;border-color:transparent;padding:12px 20px}
+.primary:hover{background:#f5dca9}
+#login button,#editor button{width:100%;margin-top:8px}
+[role=alert],.danger{color:#ffb19b}
+[role=alert]:empty,#status:empty{display:none}
+#status{color:var(--accent);margin-top:12px}
+header,nav,.bar,.brand,.tools,#search,article h2{display:flex;align-items:center;gap:12px}
+header{height:80px;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;margin-right:28px}
+.brand svg{height:37px;width:46px}
+nav{height:100%}
+nav button{background:transparent;border:0;border-bottom:3px solid transparent;height:100%;border-radius:0;color:var(--muted);font-size:16px}
+nav .active{border-color:var(--accent);color:var(--ink)}
+#role{margin-left:auto;color:var(--muted);font-size:14px}
+.bar{margin:24px 0 12px;justify-content:space-between;flex-wrap:wrap}
+#hint{color:var(--muted);font-size:14px}
+#totals{color:var(--muted);white-space:pre-wrap}
+#teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.panel,dialog{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto}
+article h2{font-size:24px;padding:17px 20px;margin:0;justify-content:space-between;background:#322e23;color:var(--accent)}
+article small{font:600 12px "Segoe UI",sans-serif;color:inherit}
+.team1 h2{color:#a7cef1;background:#202e39}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:10px 20px;border-bottom:1px solid #303d37}
+td:first-child,th:first-child{text-align:left}
+tbody tr:last-child td{border:0}
+th{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+tbody tr:hover{background:#23302d}
+.player{background:none;border:none;padding:0;text-align:left;font-size:16px}
+.player:hover{color:var(--accent);background:none;text-decoration:underline}
+.player span{display:block;color:var(--muted);font-size:13px;font-weight:400}
+#search{margin:20px 0}
+#term{flex:1}
+#catalog td{text-align:left;overflow-wrap:anywhere}
+.tools{justify-content:flex-end;gap:6px}
+#heroPages{margin:16px 0;text-align:right}
+dialog{width:min(470px,94%);padding:26px;color:var(--ink);overflow-wrap:anywhere}
+dialog::backdrop{background:#050a08bb}
+dialog .bar,dialog h2{margin:0 0 12px}
+dialog h2{margin:0;flex:1}
+#events div{display:grid;grid-template-columns:56px 112px auto;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+#events span{color:var(--muted)}
+#events b{color:var(--accent)}
+details{margin-top:25px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted)}
+summary{cursor:pointer}
+code{display:block;overflow-wrap:anywhere;color:var(--accent);padding-top:8px;white-space:pre-wrap}
+@media(max-width:850px){
+  #teams{grid-template-columns:1fr}
+  .brand{margin-right:0;font-size:18px}
+  header,nav{gap:6px}
+  td,th{padding:10px}
+  #catalog td:nth-child(3),#heroes th:nth-child(3){display:none}
+}
+@media(max-width:690px){
+  #gate{grid-template-columns:1fr;max-width:420px}
+  .poster{height:185px;border-radius:12px 12px 0 0}
+  .poster svg{height:330px;top:-50px}
+  #login{border-radius:0 0 12px 12px}
+  header{height:auto;flex-wrap:wrap;padding-top:12px}
+  .brand{gap:5px;font-size:15px}
+  .brand svg{width:30px}
+  #role{font-size:12px}
+  nav{order:4;flex-basis:100%;height:45px}
+  button,.primary{padding:9px;font-size:14px}
+  #totals,td,select{font-size:14px}
+  .tools{flex-wrap:wrap}
+  #catalog td{padding:6px}
+  #search{gap:6px}
+  th{font-size:12px}
+}

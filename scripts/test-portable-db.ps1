@@ -1,8 +1,16 @@
 [CmdletBinding()]
 param([string]$PgBin = 'C:\Program Files\PostgreSQL\18\bin',
-      [ValidateSet('Check','Verify','Demo')][string]$Mode = 'Check')
+      [ValidateSet('Check','Verify','Demo')][string]$Mode = 'Check',
+      [switch]$Bundle, [switch]$NoBrowser)
 # Run the Compose initialization SQL on a temporary local PostgreSQL cluster.
 $ErrorActionPreference = 'Stop'
+$originalPath = $env:Path
+if ($Bundle) {
+    $Mode = 'Demo'
+    $PgBin = Join-Path $PSScriptRoot '..\postgres\bin'
+    $env:Path = "$PgBin;$env:Path"
+    Write-Host 'Starting Deadlock. Please wait...'
+}
 if (!(Test-Path -LiteralPath (Join-Path $PgBin 'initdb.exe'))) { throw 'PostgreSQL utilities missing.' }
 $repo = (Get-Item $PSScriptRoot).Parent.FullName
 $testBase = Join-Path $env:LOCALAPPDATA 'DeadlockCourseworkPortableChecks'
@@ -13,8 +21,12 @@ $pw = Join-Path $testRoot 'pw.once'
 $flag = Join-Path $testRoot 'created-by-current-test'
 $port = 55434
 if (Test-Path -LiteralPath $testRoot) { throw 'Unexpected validation directory collision.' }
-$t = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$port)
-try { $t.Start() } finally { $t.Stop() }
+$ports = @($port)
+if ($Mode -eq 'Demo') { $ports += 18080 }
+foreach ($number in $ports) {
+    $t = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$number)
+    try { $t.Start() } catch { throw "Port $number is busy. Close the other demo first." } finally { $t.Stop() }
+}
 $baseOriginal = $env:COURSEWORK_DDL_DIR
 $appOriginal = $env:COURSEWORK_APP_PASSWORD
 $pwdOriginal = $env:PGPASSWORD
@@ -23,6 +35,41 @@ function Require-Code([string]$action) { if ($LASTEXITCODE -ne 0) { throw "$acti
 function Random-Text {
     $b = New-Object byte[] 36; $r = [Security.Cryptography.RandomNumberGenerator]::Create()
     try { $r.GetBytes($b) } finally { $r.Dispose() }; return [Convert]::ToBase64String($b)
+}
+function Start-LocalDemo {
+    $env:DEADLOCK_BOOTSTRAP_ADMIN_PASSWORD = (Random-Text).Substring(0,12)
+    $env:DEADLOCK_BOOTSTRAP_READER_EMAIL = 'user@coursework.invalid'
+    $env:DEADLOCK_BOOTSTRAP_READER_PASSWORD = (Random-Text).Substring(0,12)
+    $url = 'http://127.0.0.1:18080/'
+    $log = Join-Path $testRoot 'app.log'
+    $app = Start-Process -FilePath (Join-Path $repo 'java\bin\java.exe') -ArgumentList '-jar app.jar' -WorkingDirectory $repo -WindowStyle Hidden -PassThru -RedirectStandardOutput $log -RedirectStandardError (Join-Path $testRoot 'java.err')
+    try {
+        $limit = [DateTime]::UtcNow.AddSeconds(120)
+        while ($true) {
+            if ($app.HasExited -or [DateTime]::UtcNow -gt $limit) {
+                Get-Content $log,(Join-Path $testRoot 'java.err') -Tail 25
+                throw 'Could not start the application.'
+            }
+            if (Select-String -Path $log -Pattern 'Started DeadlockApplication' -Quiet) {
+                try {
+                    $response = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 3
+                    if ($response.StatusCode -eq 200) { break }
+                } catch { }
+            }
+            Start-Sleep -Milliseconds 500
+        }
+        Write-Host ""
+        Write-Host "  Deadlock    $url" -ForegroundColor Cyan
+        Write-Host "  ADMIN   admin@coursework.invalid    $env:DEADLOCK_BOOTSTRAP_ADMIN_PASSWORD"
+        Write-Host "  USER    user@coursework.invalid     $env:DEADLOCK_BOOTSTRAP_READER_PASSWORD"
+        Write-Host ""
+        if (!$NoBrowser) {
+            try { Start-Process $url } catch { Write-Host "Open $url in a browser." }
+        }
+        Read-Host 'Press Enter to stop and discard demo changes' | Out-Null
+    } finally {
+        if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+    }
 }
 function Run-TestSql([string]$user, [string]$database,[string]$query) {
     $query | & (Join-Path $PgBin 'psql.exe') -X -w -q -h 127.0.0.1 -p $port -U $user -d $database -v ON_ERROR_STOP=1
@@ -58,7 +105,10 @@ try {
     # Wait for the short pg_ctl helper, not its long-running postgres descendant.
     $ctlArgs = 'start -D "{0}" -o "-h 127.0.0.1 -p {1}" -l "{2}" -w -t 45' -f $data,$port,(Join-Path $testRoot 'pg.log')
     $ctl = Start-Process -FilePath (Join-Path $PgBin 'pg_ctl.exe') -ArgumentList $ctlArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $testRoot 'ctl.out') -RedirectStandardError (Join-Path $testRoot 'ctl.err')
-    if (!$ctl.WaitForExit(65000) -or $ctl.ExitCode -ne 0) { throw 'Unable to start private fixture cluster.' }
+    if (!$ctl.WaitForExit(65000)) { throw 'PostgreSQL start timed out.' }
+    # Windows PowerShell 5 may lose ExitCode after WaitForExit. Check this cluster directly.
+    & (Join-Path $PgBin 'pg_ctl.exe') status -D $data | Out-Null
+    Require-Code 'PostgreSQL startup'
     $started = $true
     Write-Output 'Temporary isolated test cluster started.'
     & (Join-Path $PgBin 'createdb.exe') -w -h 127.0.0.1 -p $port -U coursework_local_admin --template=template0 deadlock_coursework
@@ -96,12 +146,14 @@ SELECT current_database(), current_user, (SELECT count(*) FROM matches) AS synth
 '@
     Write-Output 'PostgreSQL checks passed.'
     if ($Mode -ne 'Check') {
-        $maven = Get-Command mvn.cmd -ErrorAction SilentlyContinue
-        if (!$maven) {
-            $maven = Get-ChildItem 'C:\Program Files\JetBrains\IntelliJ IDEA*\plugins\maven\lib\maven3\bin\mvn.cmd' -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (!$Bundle) {
+            $maven = Get-Command mvn.cmd -ErrorAction SilentlyContinue
+            if (!$maven) {
+                $maven = Get-ChildItem 'C:\Program Files\JetBrains\IntelliJ IDEA*\plugins\maven\lib\maven3\bin\mvn.cmd' -ErrorAction SilentlyContinue | Select-Object -First 1
+            }
+            if (!$maven) { throw 'Install Maven or IntelliJ IDEA.' }
+            $mavenPath = if ($maven -is [IO.FileInfo]) { $maven.FullName } else { $maven.Source }
         }
-        if (!$maven) { throw 'Install Maven or IntelliJ IDEA.' }
-        $mavenPath = if ($maven -is [IO.FileInfo]) { $maven.FullName } else { $maven.Source }
         $env:DB_URL = "jdbc:postgresql://127.0.0.1:$port/deadlock_coursework"
         $env:DB_USERNAME = 'coursework_app'
         $env:DB_PASSWORD = $env:COURSEWORK_APP_PASSWORD
@@ -121,10 +173,14 @@ SELECT current_database(), current_user, (SELECT count(*) FROM matches) AS synth
                 & $mavenPath -B -ntp clean verify
                 Require-Code 'Maven verify'
             } else {
-                & $mavenPath -B -ntp -DskipTests package
-                Require-Code 'Maven package'
                 $env:PORT = '18080'
                 $env:DEADLOCK_BOOTSTRAP_ADMIN_EMAIL = 'admin@coursework.invalid'
+                if ($Bundle) {
+                    Start-LocalDemo
+                    return
+                }
+                & $mavenPath -B -ntp -DskipTests package
+                Require-Code 'Maven package'
                 $secret = Read-Host 'Temporary admin password (12+ characters, max 72 UTF-8 bytes)' -AsSecureString
                 $env:DEADLOCK_BOOTSTRAP_ADMIN_PASSWORD = [PSCredential]::new('demo',$secret).GetNetworkCredential().Password
                 Write-Host 'Open http://127.0.0.1:18080/ as admin@coursework.invalid. Stop with Ctrl+C.'
@@ -134,6 +190,7 @@ SELECT current_database(), current_user, (SELECT count(*) FROM matches) AS synth
         } finally { Pop-Location }
     }
 } finally {
+    $env:Path = $originalPath
     foreach ($entry in $original.GetEnumerator()) {
         [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value)
     }
