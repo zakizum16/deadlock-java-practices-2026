@@ -54,7 +54,14 @@ function signedOut() {
   admin = false;
   byId('gate').hidden = false;
   byId('app').hidden = true;
-  byId('history').replaceChildren();
+  for (const id of ['history','catalog','top','teams','events','match','heroPages','matchPages']) {
+    byId(id).replaceChildren();
+  }
+  byId('totals').textContent = '';
+  byId('hint').hidden = byId('add').hidden = true;
+  matches = [];
+  currentHero = null;
+  editor.reset();
   byId('term').value = search = '';
   matchPage = heroPage = 0;
 }
@@ -110,7 +117,9 @@ function popup(title, mode) {
 }
 
 async function timeline(player) {
+  const ticket = version;
   const events = await request('stats/participants/' + player.participantId + '/events');
+  if (ticket !== version) return;
   const box = byId('events');
   box.replaceChildren();
   for (const event of events) {
@@ -177,7 +186,10 @@ async function showMatches(page = 0) {
 }
 
 async function editHero(id) {
-  currentHero = id ? await request('heroes/' + id) : {};
+  const ticket = version;
+  const hero = id ? await request('heroes/' + id) : {};
+  if (ticket !== version || !admin) return;
+  currentHero = hero;
   for (const input of editor.querySelectorAll('input')) input.value = currentHero[input.name] ?? '';
   editor.elements.heroId.readOnly = !!id;
   popup(id ? 'Изменить героя' : 'Новый герой', 'editor');
